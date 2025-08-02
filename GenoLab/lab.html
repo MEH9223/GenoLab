@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>🔬 Лаборатория — Скрещивание</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Courier New', monospace;
+      background: #121212;
+      color: #00ff88;
+      padding: 20px;
+    }
+    h1 { text-align: center; }
+    .top-bar {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .plant-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      max-height: 200px;
+      overflow-y: auto;
+      margin-bottom: 20px;
+    }
+    .plant {
+      border: 1px solid #00ff88;
+      padding: 5px;
+      background: #000;
+      cursor: pointer;
+    }
+    .plant.selected {
+      background: #004400;
+    }
+    #result {
+      font-size: 16px;
+      margin-top: 20px;
+      border-top: 1px dashed #00ff88;
+      padding-top: 10px;
+    }
+    button {
+      padding: 6px 12px;
+      background: #004433;
+      border: 1px solid #00ff88;
+      color: #00ff88;
+      cursor: pointer;
+      margin-top: 5px;
+    }
+    #moneyBox {
+      text-align: center;
+      font-size: 16px;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🔬 Лаборатория скрещивания</h1>
+  <div class="top-bar">
+    <button onclick="goBack()">← Назад в игру</button>
+  </div>
+
+  <div id="moneyBox">💵 Деньги: <span id="money">0</span>$</div>
+  <div class="plant-list" id="plantList"></div>
+  <button onclick="crossbreed()">🔁 Скрестить выбранные</button>
+
+  <div id="result"></div>
+
+  <script>
+    const plantListEl = document.getElementById('plantList');
+    const resultEl = document.getElementById('result');
+    const moneyEl = document.getElementById('money');
+
+    let selected = [];
+    let gameData = JSON.parse(localStorage.getItem('genosadSave')) || {};
+    let plantList = gameData.plantList || [];
+    let money = gameData.money || 0;
+
+    function renderPlants() {
+      plantListEl.innerHTML = '';
+      plantList.forEach((plant, index) => {
+        const div = document.createElement('div');
+        div.className = 'plant';
+        div.textContent = `${plant.gene} (${plant.price}$)`;
+        div.onclick = () => selectPlant(div, index);
+        plantListEl.appendChild(div);
+      });
+    }
+
+    function updateMoneyUI() {
+      moneyEl.textContent = money;
+    }
+
+    function selectPlant(div, index) {
+      if (selected.includes(index)) {
+        selected = selected.filter(i => i !== index);
+        div.classList.remove('selected');
+      } else if (selected.length < 2) {
+        selected.push(index);
+        div.classList.add('selected');
+      }
+    }
+
+    function crossbreed() {
+  if (selected.length !== 2) {
+    alert("Выбери ровно 2 растения!");
+    return;
+  }
+
+  const [i1, i2] = selected;
+  const p1 = plantList[i1];
+  const p2 = plantList[i2];
+
+  const g1 = p1.gene.split('-');
+  const g2 = p2.gene.split('-');
+
+  let newGenes = [
+    Math.random() < 0.5 ? g1[0] : g2[0],
+    Math.random() < 0.5 ? g1[1] : g2[1],
+    Math.random() < 0.5 ? g1[2] : g2[2],
+  ];
+
+  // 🌟 Шанс мутации 10%
+  if (Math.random() < 0.10) {
+    const rare = ['X', 'Y', 'Z'];
+    const pos = Math.floor(Math.random() * 3);
+    newGenes[pos] = rare[Math.floor(Math.random() * rare.length)];
+  }
+
+  // 🧬 Шанс мутанта 5%
+  let isMutant = false;
+  if (Math.random() < 0.05) {
+    isMutant = true;
+    const extraGenes = Math.random() < 0.5 ? 1 : 2; // 4 или 5 генов
+    const genePool = ['A', 'B', 'C', 'D', 'E', 'F', 'X', 'Y', 'Z'];
+    for (let i = 0; i < extraGenes; i++) {
+      const g = genePool[Math.floor(Math.random() * genePool.length)];
+      newGenes.push(g);
+    }
+  }
+
+  const newGene = newGenes.join('-');
+  const price = getPlantPrice(newGene, isMutant);
+
+  // Удаляем родителей
+  plantList.splice(Math.max(i1, i2), 1);
+  plantList.splice(Math.min(i1, i2), 1);
+
+  // Добавляем потомка
+  plantList.push({ gene: newGene, price, isRare: /X|Y|Z/.test(newGene), isMutant });
+
+  // Сохраняем
+  gameData.plantList = plantList;
+  gameData.money = money;
+  localStorage.setItem('genosadSave', JSON.stringify(gameData));
+
+  resultEl.innerHTML = `🌱 Получено: <strong>${newGene}</strong> — ${price}$ ${isMutant ? '🧬 Мутант!' : ''}`;
+  selected = [];
+  renderPlants();
+  updateMoneyUI();
+}
+
+function getPlantPrice(gene, isMutant = false) {
+  let price = 5;
+  if (gene.includes('X')) price += 20;
+  if (gene.includes('Y')) price += 30;
+  if (gene.includes('Z')) price += 50;
+
+  const lengthBonus = gene.split('-').length - 3;
+  price += lengthBonus * 40; // каждый лишний ген +40$
+  if (isMutant) price += 30; // бонус за мутацию
+  return price;
+}
+
+    function goBack() {
+      window.location.href = "index.html";
+    }
+
+    // Инициализация
+    renderPlants();
+    updateMoneyUI();
+  </script>
+</body>
+</html>

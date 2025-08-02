@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>🧬 Геносад — Idle-Генетика</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Courier New', monospace;
+      background: #1c1c1c;
+      color: #00ff88;
+      image-rendering: pixelated;
+      background-image: url('bg.png');
+      background-size: cover;
+    }
+    h1 { text-align: center; font-size: 24px; margin-top: 10px; }
+    .container {
+      display: flex;
+      justify-content: space-around;
+      padding: 10px;
+    }
+    .section {
+      background: rgba(0, 0, 0, 0.6);
+      border: 2px solid #00ff88;
+      border-radius: 8px;
+      padding: 10px;
+      width: 30%;
+    }
+    button {
+      background: #004433;
+      color: #00ff88;
+      font-family: inherit;
+      border: 1px solid #00ff88;
+      padding: 6px 10px;
+      margin-top: 5px;
+      cursor: pointer;
+    }
+    #plants {
+      height: 200px;
+      overflow-y: auto;
+      background: #000;
+      padding: 5px;
+      border: 1px dashed #00ff88;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🧬 Геносад — Idle-игра</h1>
+  <div class="container">
+    <div class="section">
+      <h3>🌱 Растения</h3>
+      <div id="plants"></div>
+      <button onclick="sellAll()">💰 Продать всё</button>
+    </div>
+    
+    <div class="section">
+      <h3>📈 Статистика</h3>
+      <p>💵 Деньги: <span id="money">0</span> $</p>
+      <p>🌟 Редкие мутации: <span id="rareCount">0</span></p>
+      <p>🧬 Шанс мутации: <span id="mutationChance">5</span>%</p>
+      <p>📦 Лимит растений: <span id="plantLimit">10</span></p>
+    </div>
+    <div class="section">
+      <h3>🛒 Магазин</h3>
+      <button onclick="buyMutalin()">🧪 Муталин (+5%) — <span id="mutalinPrice">50</span>$</button>
+      <button onclick="buyLimit()">🧬 Увеличить лимит (+5) — <span id="limitPrice">100</span>$</button>
+      <div style="text-align:center; margin-top: 10px;">
+        <button onclick="goToLab()">🧪 В лабораторию скрещивания</button>
+      </div>      
+    </div>
+  </div>
+
+  <script>
+    let money = 0;
+    let rareCount = 0;
+    let mutationChance = 5;
+    let plantLimit = 10;
+    let limitUpgradePrice = 100;
+    let plantList = [];
+    const growthInterval = 5000;
+
+    const normal = ['A', 'B', 'C', 'D'];
+    const rare = ['X', 'Y', 'Z'];
+
+    function getPlantPrice(gene) {
+      let price = 5;
+      if (gene.includes('X')) price += 20;
+      if (gene.includes('Y')) price += 30;
+      if (gene.includes('Z')) price += 50;
+      return price;
+    }
+
+    function getRandomGene() {
+      let gene = '';
+      for (let i = 0; i < 3; i++) {
+        const useRare = Math.random() * 100 < mutationChance;
+        gene += useRare ? rare[Math.floor(Math.random() * rare.length)] : normal[Math.floor(Math.random() * normal.length)];
+        if (i < 2) gene += '-';
+      }
+      return gene;
+    }
+
+    function addPlant() {
+  if (plantList.length >= plantLimit) return;
+
+  const gene = getRandomGene();
+  const isRare = /X|Y|Z/.test(gene);
+  let price = getPlantPrice(gene);
+
+  // Эффекты редких генов
+  if (gene.includes('Y')) price = Math.floor(price * 1.5);
+
+  plantList.push({ gene, isRare, price });
+  const el = document.createElement('div');
+  el.textContent = `${gene}${isRare ? ' 🌟' : ''} — ${price}$`;
+  document.getElementById('plants').prepend(el);
+  if (isRare) rareCount++;
+
+  // 🌱 Эффект X — шанс +1 растение
+  if (gene.includes('X') && Math.random() < 0.2 && plantList.length < plantLimit) {
+    addPlant();
+  }
+
+  // 🌱 Эффект Z — шанс клонирования
+  if (gene.includes('Z') && Math.random() < 0.2 && plantList.length < plantLimit) {
+    plantList.push({ gene, isRare, price });
+    const clone = document.createElement('div');
+    clone.textContent = `${gene}${isRare ? ' 🌟' : ''} — ${price}$`;
+    document.getElementById('plants').prepend(clone);
+  }
+
+  updateUI();
+  saveGame();
+}
+
+    function sellAll() {
+      let earned = 0;
+      for (const plant of plantList) {
+        earned += plant.price;
+      }
+      money += earned;
+      plantList = [];
+      document.getElementById('plants').innerHTML = '';
+      updateUI();
+      saveGame();
+    }
+
+    let mutalinPrice = 50;
+
+function buyMutalin() {
+  if (money >= mutalinPrice) {
+    money -= mutalinPrice;
+    mutationChance += 5;
+    mutalinPrice = Math.floor(mutalinPrice * 1.5);
+    updateUI();
+    saveGame();
+  } else {
+    alert("Недостаточно денег!");
+  }
+}
+
+    function buyLimit() {
+      if (money >= limitUpgradePrice) {
+        money -= limitUpgradePrice;
+        plantLimit += 5;
+        limitUpgradePrice = Math.floor(limitUpgradePrice * 1.5);
+        updateUI();
+        saveGame();
+      } else {
+        alert("Недостаточно денег!");
+      }
+    }
+
+    function updateUI() {
+  document.getElementById('money').textContent = money;
+  document.getElementById('rareCount').textContent = rareCount;
+  document.getElementById('mutationChance').textContent = mutationChance;
+  document.getElementById('plantLimit').textContent = plantLimit;
+  document.getElementById('limitPrice').textContent = limitUpgradePrice;
+
+  // обновим цену муталина (можно добавить в HTML или отобразить здесь, если надо)
+  if (document.getElementById('mutalinPrice')) {
+    document.getElementById('mutalinPrice').textContent = mutalinPrice;
+  }
+}
+
+    function saveGame() {
+      const saveData = {
+        money,
+        rareCount,
+        mutationChance,
+        plantLimit,
+        limitUpgradePrice,
+        plantList,
+        lastSave: Date.now()
+      };
+      localStorage.setItem('genosadSave', JSON.stringify(saveData));
+    }
+
+    function loadGame() {
+      const saved = localStorage.getItem('genosadSave');
+      if (saved) {
+        const data = JSON.parse(saved);
+        money = data.money || 0;
+        rareCount = data.rareCount || 0;
+        mutationChance = data.mutationChance || 5;
+        plantLimit = data.plantLimit || 10;
+        limitUpgradePrice = data.limitUpgradePrice || 100;
+        plantList = data.plantList || [];
+
+        const plantsEl = document.getElementById('plants');
+        plantsEl.innerHTML = '';
+        for (const plant of plantList) {
+          const el = document.createElement('div');
+          el.textContent = `${plant.gene}${plant.isRare ? ' 🌟' : ''} — ${plant.price}$`;
+          plantsEl.prepend(el);
+        }
+
+        // Оффлайн-рост
+        if (data.lastSave) {
+          const now = Date.now();
+          const elapsed = now - data.lastSave;
+          const missed = Math.floor(elapsed / growthInterval);
+          for (let i = 0; i < missed && plantList.length < plantLimit; i++) {
+            addPlant();
+          }
+        }
+
+        updateUI();
+      }
+    }
+    function goToLab() {
+  window.location.href = 'lab.html';
+}
+
+    setInterval(() => {
+      addPlant();
+      saveGame(
+        mutalinPrice,
+      );
+    }, growthInterval);
+
+    loadGame();
+  </script>
+</body>
+</html>
